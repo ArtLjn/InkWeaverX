@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📖 智能小说听书助手</title>
+    <link rel="stylesheet" href="/static/index.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📖 智能小说听书助手</h1>
+            <p>设定时长 · AI 智能生成 · 自然语音朗读</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 书籍管理 -->
+            <div class="card">
+                <h2>📚 我的书籍</h2>
+                <button class="btn btn-success btn-large" onclick="showCreateBookModal()">
+                    ➕ 创建新书
+                </button>
+                <div id="bookList" class="book-list"></div>
+            </div>
+
+            <!-- 章节列表 -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2>📋 章节列表</h2>
+                    <button class="btn btn-primary" onclick="generateUnfinishedChapters()" id="generateAllBtn" style="display: none;">
+                        ⚡ 一键生成未生成章节
+                    </button>
+                </div>
+                <div id="bookInfo" class="book-stats" style="display: none;"></div>
+                
+                <!-- 听书统计 -->
+                <div id="bookStatistics" class="book-stats" style="display: none; margin-bottom: 15px;">
+                    <div class="stat-row">
+                        <span>📈 已听章节：</span>
+                        <span id="listenedChapters">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>⏱️ 听书时长：</span>
+                        <span id="totalDuration">0分钟</span>
+                    </div>
+                    <div class="stat-row" id="lastPositionRow" style="display: none;">
+                        <span>📌 上次听到：</span>
+                        <span id="lastPosition">-</span>
+                        <button class="btn btn-primary btn-small" onclick="continueLastPosition()" style="margin-left: 10px;">
+                            继续听
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="chapterList" class="chapter-list"></div>
+            </div>
+
+            <!-- 播放器控制 -->
+            <div class="card player-card">
+                <h2>🎧 播放控制</h2>
+                
+                <div class="status-indicator">
+                    <div class="status-item">
+                        <span class="status-label">播放状态：</span>
+                        <span class="status-value" id="playStatus">未播放</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">当前书籍：</span>
+                        <span class="status-value" id="currentBook">未选择</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">当前章节：</span>
+                        <span class="status-value playing" id="currentChapter">-</span>
+                    </div>
+                </div>
+
+                <button class="btn btn-danger btn-large" onclick="stopPlayback()" id="stopBtn" disabled>
+                    ⏹ 停止播放
+                </button>
+                
+                
+                <!-- 倒计时听书区域 -->
+                <div style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #e9ecef;">
+                    <h3 style="color: #667eea; font-size: 1.2rem; margin-bottom: 15px;">⏱️ 倒计时听书</h3>
+                    
+                    <div id="countdownControls" style="display: block;">
+                        <div class="form-group">
+                            <label>听书时长（分钟）：</label>
+                            <input type="number" id="countdownDuration" value="30" min="1" max="300" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
+                        </div>
+                        <button class="btn btn-primary btn-large" onclick="startCountdown()" id="startCountdownBtn">
+                            ▶️ 开始倒计时听书
+                        </button>
+                    </div>
+                    
+                    <div id="countdownStatus" style="display: none;">
+                        <div class="status-indicator">
+                            <div class="status-item">
+                                <span class="status-label">剩余时间：</span>
+                                <span class="status-value active" id="remainingTime" style="font-size: 1.5rem;">00:00</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-label">正在播放：</span>
+                                <span class="status-value playing" id="countdownChapter">-</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-danger btn-large" onclick="stopCountdown()">
+                            ⏹ 停止倒计时
+                        </button>
+                    </div>
+                </div>
+
+                <div id="contentPreview" class="content-preview" style="display: none;">
+                    <strong>章节内容预览：</strong>
+                    <div id="previewText"></div>
+                </div>
+                
+                <!-- 听书历史区域 -->
+                <div style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #e9ecef;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3 style="color: #667eea; font-size: 1.2rem;">📚 听书历史</h3>
+                        <button class="btn btn-danger btn-small" onclick="clearHistory()" style="padding: 4px 8px;">
+                            清空
+                        </button>
+                    </div>
+                    <div id="historyList" class="history-list" style="max-height: 300px; overflow-y: auto;">
+                        <div class="empty-state">暂无听书记录</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建书籍模态框 -->
+    <!-- 确认操作模态框 -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content confirm-modal">
+            <div class="modal-header">
+                <h3 class="modal-title">确认操作</h3>
+                <button class="close-btn" onclick="closeConfirmModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger" onclick="closeConfirmModal()">取消</button>
+                <button class="btn btn-primary" onclick="confirmModalAction()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建书籍模态框 -->
+    <div id="createBookModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">📖 创建新书</h3>
+                <button class="close-btn" onclick="closeCreateBookModal()">×</button>
+            </div>
+            <div class="form-group">
+                <label>书名：</label>
+                <input type="text" id="bookName" placeholder="输入书籍名称">
+            </div>
+            <div class="form-group">
+                <label>主题：</label>
+                <input type="text" id="bookTheme" placeholder="例如：都市爱情、玄幻修仙、悬疑推理">
+            </div>
+            <div class="form-group">
+                <label>详情描述：</label>
+                <textarea id="bookDescription" placeholder="描述书籍的详细内容、主要情节、人物设定等，帮助AI更好地理解并生成章节" rows="3" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-family: inherit; resize: vertical;"></textarea>
+                <small style="color: #666; font-size: 0.85rem;">
+                    可选项，提供更详细的描述可以让AI生成更符合预期的内容
+                </small>
+            </div>
+            <div class="form-group">
+                <label>章节数量：<span style="color: red;">*</span></label>
+                <input type="number" id="chapterCount" placeholder="请输入章节数量" min="1" max="100" required>
+                <small style="color: #666; font-size: 0.85rem;">
+                    必填项，设置本书的章节数量
+                </small>
+            </div>
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="generateAllChapters" style="width: auto;">
+                    <span>创建后立即生成所有章节内容</span>
+                </label>
+                <small style="color: #666; font-size: 0.85rem; margin-left: 30px;">
+                    勾选后将使用AI自动生成所有章节的完整内容
+                </small>
+            </div>
+            <div class="book-stats" id="bookPlan" style="display: none;">
+                <div class="stat-row">
+                    <span>预计章节数：</span>
+                    <span id="planChapters">-</span>
+                </div>
+            </div>
+            <button class="btn btn-success btn-large" onclick="createBook()">
+                ✨ 创建并开始
+            </button>
+            <button class="btn btn-primary btn-large" onclick="createBookAndGenerateTitles()">
+                🤖 创建并AI生成章节标题
+            </button>
+        </div>
+    </div>
+
+    <script src="/static/index.js"></script>
+
+</body>
+</html>
