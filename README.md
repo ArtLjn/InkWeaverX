@@ -34,11 +34,9 @@
 ## 📦 Ollama 模型使用
 
 <details>
-<summary><b>🔥 高度自定义不受监管模型</b></summary>
 
 ```bash
-# 运行成人小说编剧家模型
-ollama run jimscard/adult-film-screenwriter-nsfw:latest
+ollama run qwen3:8b
 ```
 
 ### 自定义模型
